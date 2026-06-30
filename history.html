@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExpenseApp — History</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    /* ----- shared styles (same as index) ----- */
+    * { margin:0; padding:0; box-sizing:border-box; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; }
+    body { background:#f4f7fc; min-height:100vh; display:flex; flex-direction:column; color:#1e293b; }
+    nav { background:#0f2b3d; padding:1rem 2.5rem; display:flex; flex-wrap:wrap; align-items:center; gap:1.8rem; box-shadow:0 4px 12px rgba(0,0,0,0.08); }
+    .logo { font-weight:700; font-size:1.5rem; color:#facc15; letter-spacing:-0.5px; margin-right:auto; }
+    nav a { color:#e2e8f0; text-decoration:none; font-weight:500; padding:0.4rem 0.8rem; border-radius:30px; transition:0.2s; font-size:0.95rem; }
+    nav a:hover { background:#1e3a4f; color:white; }
+    nav a.active { background:#2d5a74; color:white; }
+    .page { max-width:1100px; margin:2rem auto; padding:0 1.5rem; flex:1; width:100%; }
+    h2 { font-weight:600; font-size:1.9rem; margin-bottom:1.2rem; color:#0f2b3d; display:flex; align-items:center; gap:8px; }
+    .msg { padding:0.8rem 1.2rem; border-radius:40px; margin-bottom:1.5rem; font-weight:500; background:#dbeafe; color:#1e3a8a; display:none; }
+    .msg.error { background:#fee2e2; color:#991b1b; }
+    .msg.success { background:#dcfce7; color:#166534; }
+    .msg.show { display:block; }
+    table { width:100%; border-collapse:collapse; background:white; border-radius:24px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,0.04); }
+    thead { background:#f1f5f9; }
+    th { text-align:left; padding:0.8rem 0.5rem 0.8rem 1.2rem; font-weight:600; color:#334155; border-bottom:2px solid #dce2ec; }
+    td { padding:0.8rem 0.5rem 0.8rem 1.2rem; border-bottom:1px solid #ecf1f7; vertical-align:middle; }
+    .action-btn { background:none; border:none; color:#b91c1c; font-size:1.1rem; padding:0.2rem 0.8rem; border-radius:30px; cursor:pointer; transition:0.15s; width:auto; background:#fee2e2; }
+    .action-btn:hover { background:#fecaca; transform:scale(1.05); }
+    .filter-row { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin-bottom:1.5rem; }
+    .filter-row select { width:auto; padding:0.4rem 2rem 0.4rem 1rem; border-radius:40px; border:1px solid #d1d9e6; background:white; }
+    footer { text-align:center; color:#94a3b8; padding:1.8rem; font-size:0.85rem; border-top:1px solid #dce2ec; margin-top:1.5rem; }
+    @media (max-width:640px) { nav { flex-direction:column; align-items:stretch; gap:0.5rem; } .logo { margin-right:0; } table { font-size:0.85rem; } td, th { padding:0.5rem 0.3rem; } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="logo"><i class="fas fa-coins" style="margin-right:8px;"></i>ExpenseApp</span>
+  <a href="index.html"><i class="fas fa-plus-circle"></i> Add</a>
+  <a href="history.html" class="active"><i class="fas fa-list-ul"></i> History</a>
+  <a href="summary.html"><i class="fas fa-chart-pie"></i> Summary</a>
+</nav>
+
+<div class="page">
+  <h2><i class="fas fa-clock-rotate-left"></i> Expense History</h2>
+  <div id="expMsg" class="msg"></div>
+  <div class="filter-row">
+    <label for="catFilter" style="margin:0; font-weight:500;">Filter by category:</label>
+    <select id="catFilter" onchange="renderHistory()">
+      <option value="all">All</option>
+      <option value="Food">Food</option>
+      <option value="Transport">Transport</option>
+      <option value="Bills">Bills</option>
+      <option value="Health">Health</option>
+      <option value="Other">Other</option>
+    </select>
+  </div>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Action</th></tr></thead>
+      <tbody id="expenseBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>&copy; 2024 ExpenseApp</footer>
+
+<script src="modules/tracker.js"></script>
+<script src="modules/utils.js"></script>
+<script>
+  window.onload = function() { renderHistory(); };
+
+  // override renderHistory & deleteExpense from modules if needed, but we define here for clarity
+  window.renderHistory = function() {
+    const tbody = document.getElementById('expenseBody');
+    const filter = document.getElementById('catFilter').value;
+    const expenses = getExpenses();
+    const filtered = filter === 'all' ? expenses : expenses.filter(e => e.category === filter);
+    const msgEl = document.getElementById('expMsg');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="padding:2rem; text-align:center; color:#64748b;">No expenses found</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(exp => `
+      <tr>
+        <td>${exp.date || 'N/A'}</td>
+        <td>${escHtml(exp.desc)}</td>
+        <td><span style="background:#e9edf2; padding:4px 12px; border-radius:40px; font-size:0.8rem;">${escHtml(exp.category)}</span></td>
+        <td>$${exp.amount.toFixed(2)}</td>
+        <td><button class="action-btn" onclick="deleteExpense(${exp.id})"><i class="fas fa-trash-can"></i></button></td>
+      </tr>
+    `).join('');
+  };
+
+  window.deleteExpense = function(id) {
+    if (!confirm('Delete this expense?')) return;
+    let expenses = getExpenses();
+    expenses = expenses.filter(e => e.id !== id);
+    saveExpenses(expenses);
+    renderHistory();
+    showMsg(document.getElementById('expMsg'), 'Expense deleted.', 'success');
+  };
+
+  // helper (if not in utils)
+  function escHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>
